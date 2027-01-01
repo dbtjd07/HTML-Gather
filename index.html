@@ -3197,12 +3197,16 @@
             document.getElementById('statWinRate').innerText = `${stats.winRate}%`;
             document.getElementById('statAvgKda').innerText = `${stats.avgK}/${stats.avgD}/${stats.avgA} (${stats.kdaRatio})`;
 
+            const matchByKey = new Map(getGroupedMatches().map(m => [m.key, m]));
             historyListEl.innerHTML = records.map(rec => {
                 const isWin = rec.result === 'win';
                 const laneTag = rec.lane ? `<span class="history-lane-tag">${escapeHtml(rec.lane)}</span>` : '';
                 const key = getMatchKey(rec);
+                const match = matchByKey.get(key);
+                const { mvp, ace } = match ? getMatchAwards(match.records) : {};
+                const award = mvp?.player === playerName ? 'mvp' : ace?.player === playerName ? 'ace' : '';
                 return `
-                    <div class="match-history-item ${isWin ? 'win' : 'loss'}" role="button" tabindex="0" aria-haspopup="dialog" data-key="${escapeHtml(key)}" onclick="toggleHistoryMatch(this.dataset.key)" onkeydown="if(event.key==='Enter')this.click()" style="cursor:pointer;">
+                    <div class="match-history-item ${isWin ? 'win' : 'loss'} ${award ? 'award-' + award : ''}" role="button" tabindex="0" aria-haspopup="dialog" data-key="${escapeHtml(key)}" onclick="toggleHistoryMatch(this.dataset.key)" onkeydown="if(event.key==='Enter')this.click()" style="cursor:pointer;">
                         <div>
                             <strong>${isWin ? '승리' : '패배'}</strong> · ${laneTag}<span style="color:#fff;">${champImg(rec.champion)}${escapeHtml(rec.champion)}</span>
                         </div>
@@ -4424,6 +4428,24 @@
             #matchDetailModal .history-board .last-match-row { font-size: 0.86em; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); }
             #matchDetailModal .history-board .lm-avatar { width: 32px; height: 32px; }
         }
+    
+        /* 전적 목록 홀로그램: MVP는 파랑→무지개, ACE는 레드 */
+        .match-history-item.award-mvp {
+            border: 1px solid #a5d8ff;
+            background: linear-gradient(115deg, #1e3a6e 0%, #1e3a6e 20%, #2f7fd0 32%, #3fc9b0 40%, #b9c75a 47%, #d9679f 55%, #8a63d8 64%, #1e3a6e 78%, #1e3a6e 100%);
+            background-size: 250% 100%; animation: holoFlow 7s ease-in-out infinite alternate;
+        }
+        .match-history-item.award-ace {
+            border: 1px solid #ff9aa5;
+            background: linear-gradient(115deg, #5a1a26 0%, #5a1a26 20%, #b3203a 32%, #ff4d5e 41%, #ffb3ba 48%, #e0306a 56%, #a3182b 65%, #5a1a26 78%, #5a1a26 100%);
+            background-size: 250% 100%; animation: holoFlow 7s ease-in-out infinite alternate;
+        }
+        .match-history-item.award-mvp, .match-history-item.award-ace { text-shadow: 0 1px 3px #000; }
+        .match-history-item.award-mvp > div > strong, .match-history-item.award-mvp > div:last-child > span:first-child { color: #9fd4ff; }
+        .match-history-item.award-ace > div > strong, .match-history-item.award-ace > div:last-child > span:first-child { color: #ffb0b8; }
+        .match-history-item.award-mvp, .match-history-item.award-ace { text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 6px rgba(0,0,0,0.8); }
+        @keyframes holoFlow { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+        @media (prefers-reduced-motion: reduce) { .match-history-item.award-mvp, .match-history-item.award-ace { animation: none; } }
     </style>
 
     <script>
