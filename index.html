@@ -1306,6 +1306,9 @@
             color: #94a3b8;
             margin-left: 6px;
         }
+        .news-mvp-rest .news-rank-row img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+        .news-mvp-rest .news-rank-name { min-width: 0; }
+        .news-mvp-expand-btn { font-size: 0.9em; padding: 7px 0; border-color: #334155; color: #94a3b8; }
         .news-podium { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: -4px 0 18px; }
         .news-podium-card { --medal: #cbd5e1; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 14px; background: #0f172a; border: 1px solid var(--medal); border-radius: 12px; }
         .news-podium-card.bronze { --medal: #cd7f32; }
@@ -3972,6 +3975,14 @@
             document.getElementById('lmScoreBtn').textContent = newsScoreOpen ? '기여점수 숨기기' : '기여점수 보기';
         }
         let newsWinExpanded = false;
+        let newsMvpExpanded = false;
+        function toggleNewsMvpExpand(btn) {
+            newsMvpExpanded = !newsMvpExpanded;
+            document.getElementById('newsMvpRankList').classList.toggle('expanded', newsMvpExpanded);
+            btn.classList.toggle('expanded', newsMvpExpanded);
+            btn.setAttribute('aria-expanded', newsMvpExpanded);
+            btn.title = newsMvpExpanded ? '접기' : '전체 순위 보기';
+        }
         let newsKdaExpanded = false;
 
         function toggleNewsRankExpand(type) {
@@ -4245,6 +4256,19 @@
                         </div>`).join('')}
                 </div>` : '';
 
+            // 4등부터는 화살표를 눌러 펼쳐보기
+            const restHtml = ranking.length > 3 ? `
+                <div id="newsMvpRankList" class="news-rank-list news-mvp-rest${newsMvpExpanded ? ' expanded' : ''}">
+                    ${ranking.slice(3).map((p, i) => `
+                        <div class="news-rank-row extra-rank">
+                            <span class="news-medal r-other">${i + 4}</span>
+                            <img src="${getAvatarForName(p.name)}" onerror="this.src='${defaultAvatar}'">
+                            <span class="news-rank-name">${escapeHtml(p.name)}<span class="news-rank-sub">${p.total}전 ${p.wins}승 ${p.losses}패 · KDA ${p.kdaRatio}</span></span>
+                            <span class="news-rank-val">${p.score.toFixed(1)}점</span>
+                        </div>`).join('')}
+                </div>
+                <button type="button" class="news-rank-expand-btn news-mvp-expand-btn${newsMvpExpanded ? ' expanded' : ''}" onclick="toggleNewsMvpExpand(this)" aria-expanded="${newsMvpExpanded}" aria-controls="newsMvpRankList" title="${newsMvpExpanded ? '접기' : '전체 순위 보기'}"><span class="arrow-icon">▼</span></button>` : '';
+
             const mvpHtml = overallMvp ? `
                 <div class="news-mvp-card voice-card" role="button" tabindex="0" title="클릭하면 대사 재생" data-name="${escapeHtml(overallMvp.name)}" onclick="playPlayerSound(this.dataset.name)">
                     <div class="news-mvp-left">
@@ -4310,6 +4334,7 @@
                 ${bestHtml ? '<hr class="news-divider">' : ''}
                 ${mvpHtml}
                 ${podiumHtml}
+                ${restHtml}
                 <hr class="news-divider">
                 <div class="news-rank-grid">
                     <div class="news-card">
