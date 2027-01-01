@@ -1765,6 +1765,44 @@
     </div>
 
     <!-- 전체 카드 모달 -->
+    <div class="modal" id="matchDetailModal" style="z-index: 1006;">
+        <div class="modal-content" style="max-width: 600px;">
+            <span class="modal-close" onclick="closeModal('matchDetailModal')">&times;</span>
+            <h3 id="matchDetailTitle"></h3>
+            <div id="matchDetailBody"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="scoreInfoModal" style="z-index: 1006;">
+        <div class="modal-content score-info" style="max-width: 460px;">
+            <span class="modal-close" onclick="closeModal('scoreInfoModal')">&times;</span>
+            <h3>📝 기여점수 계산법</h3>
+            <div class="score-calc" oninput="calcScore()">
+                <label>킬 <input type="number" id="calcK" min="0" inputmode="numeric" placeholder="0"></label>
+                <label>데스 <input type="number" id="calcD" min="0" inputmode="numeric" placeholder="0"></label>
+                <label>어시 <input type="number" id="calcA" min="0" inputmode="numeric" placeholder="0"></label>
+                <label>팀 전체 킬 <input type="number" id="calcT" min="0" inputmode="numeric" placeholder="0"></label>
+                <label class="check"><input type="checkbox" id="calcSup"> 서폿</label>
+                <label class="check"><input type="checkbox" id="calcWin"> 승리</label>
+                <output id="calcResult">0.0점</output>
+            </div>
+            <p class="formula">킬×3.2 + 어시×2.1 − 데스×2 + 킬관여율 가산점 + 승리 보너스</p>
+            <ul>
+                <li>킬: 1개당 +3.2점</li>
+                <li>어시스트: 1개당 +2.1점</li>
+                <li>데스: 1개당 −2점</li>
+                <li>킬관여율 가산점: (킬 + 어시) ÷ 팀 킬 × 18 (서폿은 21, 팀 킬이 0이면 0점)</li>
+                <li>승리 보너스: 승리 +12점, 패배 0점</li>
+            </ul>
+            <h4>MVP / ACE</h4>
+            <ul>
+                <li>MVP (금색 👑): 경기마다 승리 팀 1위</li>
+                <li>ACE (은색 👑): 경기마다 패배 팀 1위</li>
+                <li>최근 1개월 MVP: 경기당 평균 점수 1위 (3경기 이상 뛴 사람 우선)</li>
+            </ul>
+        </div>
+    </div>
+
     <div class="modal" id="viewModal">
         <div class="modal-content" style="max-width:750px;">
             <span class="modal-close" onclick="closeModal('viewModal')">&times;</span>
@@ -2563,7 +2601,7 @@
                     <div class="rec-row">
                         <span class="rec-lane">${pos}</span>
                         <select id="rec-${team}-${pos}-player">${options}</select>
-                        <input type="text" id="rec-${team}-${pos}-champ" placeholder="챔피언" maxlength="30">
+                        <input type="text" id="rec-${team}-${pos}-champ" placeholder="챔피언" maxlength="30" autocomplete="off">
                         <input type="number" id="rec-${team}-${pos}-k" min="0" placeholder="K">
                         <input type="number" id="rec-${team}-${pos}-d" min="0" placeholder="D">
                         <input type="number" id="rec-${team}-${pos}-a" min="0" placeholder="A">
@@ -2794,6 +2832,109 @@
             if (id === 'addModal') resetAddForm();
         }
 
+        // ESC: 맨 위에 떠 있는 창부터 하나씩 닫기
+        document.addEventListener('keydown', (e) => {
+            if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('voice-card')) {
+                e.preventDefault();
+                e.target.click();
+                return;
+            }
+            if (e.key !== 'Escape' || e.isComposing) return;
+            const z = el => Number(getComputedStyle(el).zIndex) || 0;
+            const open = [...document.querySelectorAll('.modal')].filter(m => getComputedStyle(m).display !== 'none');
+            if (open.length) {
+                closeModal(open.reduce((top, m) => z(m) >= z(top) ? m : top).id);
+            } else if (document.getElementById('newsPanel')?.classList.contains('open')) {
+                toggleNewsPanel();
+            }
+        });
+
+        // 기여점수 계산기 (mvpScore와 같은 공식)
+        function calcScore() {
+            const num = id => Math.max(0, Number(document.getElementById(id).value) || 0);
+            const checked = id => document.getElementById(id).checked;
+            const k = num('calcK'), d = num('calcD'), a = num('calcA'), t = num('calcT');
+            const kp = t > 0 ? (k + a) / t * (checked('calcSup') ? 21 : 18) : 0;
+            const score = k * 3.2 + a * 2.1 - d * 2 + kp + (checked('calcWin') ? 12 : 0);
+            document.getElementById('calcResult').textContent = `${score.toFixed(1)}점`;
+        }
+
+        // 챔피언 이미지: champion/챔프이름.png
+        const CHAMPIONS = ["가렌", "갈리오", "갱플랭크", "그라가스", "그레이브즈", "그웬", "나르", "나미", "나서스", "나피리", "노틸러스", "녹턴", "누누와 윌럼프", "니달리", "니코", "닐라", "다리우스", "다이애나", "드레이븐", "라이즈", "라칸", "람머스", "럭스", "럼블", "레나타", "레넥톤", "레오나", "렉사이", "렐", "렝가", "로크", "루시안", "룰루", "르블랑", "리븐", "리산드라", "리신", "릴리아", "마스터 이", "마오카이", "말자하", "말파이트", "멜", "모데카이저", "모르가나", "문도 박사", "미스 포츈", "밀리오", "바드", "바루스", "바이", "베이가", "베인", "벡스", "벨베스", "벨코즈", "볼리베어", "브라움", "브라이어", "브랜드", "블라디미르", "블리츠크랭크", "비에고", "빅토르", "뽀삐", "사미라", "사이온", "사일러스", "샤코", "세나", "세라핀", "세주아니", "세트", "소나", "소라카", "쉔", "쉬바나", "스몰더", "스웨인", "스카너", "시비르", "신드라", "신지드", "신짜오", "쓰레쉬", "아리", "아무무", "아우렐리온 솔", "아이번", "아지르", "아칼리", "아크샨", "아트록스", "아펠리오스", "알리스타", "암베사", "애니", "애니비아", "애쉬", "야스오", "에코", "엘리스", "오공", "오로라", "오른", "오리아나", "올라프", "요네", "요릭", "우디르", "우르곳", "워윅", "유나라", "유미", "이렐리아", "이블린", "이즈리얼", "일라오이", "자르반 4세", "자야", "자이라", "자크", "자헨", "잔나", "잭스", "제드", "제라스", "제리", "제이스", "조이", "직스", "진", "질리언", "징크스", "초가스", "카르마", "카밀", "카사딘", "카서스", "카시오페아", "카이사", "카직스", "카타리나", "칼리스타", "케넨", "케이틀린", "케인", "케일", "코그모", "코르키", "퀸", "크산테", "클레드", "키아나", "킨드레드", "타릭", "탈론", "탈리야", "탐켄치", "트런들", "트리스타나", "트린다미어", "트위치", "트페", "티모", "파이크", "판테온", "피들스틱", "피오라", "피즈", "하이머딩거", "헤카림", "흐웨이"];
+        const champKey = v => String(v || '').replace(/[\s.'·&]/g, '').toLowerCase();
+        const CHAMP_BY_KEY = new Map(CHAMPIONS.map(n => [champKey(n), n]));
+
+        function champImg(name) {
+            const file = CHAMP_BY_KEY.get(champKey(name));
+            return file ? `<img class="champ-icon" src="champion/${encodeURIComponent(file)}.png" alt="" loading="lazy" onerror="this.remove()">` : '';
+        }
+
+        // 배경용 큰 일러스트(라이엇 Data Dragon). 못 불러오면 저장해둔 아이콘을 그대로 씀
+        let splashIds;
+        async function loadSplash(img) {
+            img.onload = null;
+            try {
+                splashIds = splashIds || (async () => {
+                    const base = 'https://ddragon.leagueoflegends.com';
+                    const [ver] = await (await fetch(`${base}/api/versions.json`)).json();
+                    const { data } = await (await fetch(`${base}/cdn/${ver}/data/ko_KR/champion.json`)).json();
+                    return new Map(Object.values(data).map(c => [champKey(c.name), c.id]));
+                })();
+                const id = (await splashIds).get(champKey(img.dataset.champ));
+                if (!id) return;
+                const big = new Image();
+                big.onload = () => { img.src = big.src; };
+                big.src = `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${id}_0.jpg`;
+            } catch (e) {
+                splashIds = null;
+            }
+        }
+
+        // 챔피언 입력 자동완성
+        (() => {
+            const box = document.createElement('div');
+            box.className = 'champ-suggest';
+            let input = null, list = [], active = 0;
+            const isChamp = el => el && el.matches && el.matches('input[id^="rec-"][id$="-champ"]');
+            const hide = () => box.remove();
+            const pick = name => { input.value = name; hide(); };
+            const draw = () => {
+                box.innerHTML = list.map((n, i) => `<div class="${i === active ? 'on' : ''}" data-i="${i}">${champImg(n)}${escapeHtml(n)}</div>`).join('');
+                box.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+            };
+            const show = el => {
+                input = el;
+                const q = champKey(el.value);
+                list = q ? CHAMPIONS.filter(n => champKey(n).includes(q))
+                    .sort((a, b) => champKey(b).startsWith(q) - champKey(a).startsWith(q)).slice(0, 8) : [];
+                if (!list.length) return hide();
+                active = 0;
+                const r = el.getBoundingClientRect();
+                Object.assign(box.style, { left: `${Math.min(r.left, innerWidth - 190)}px`, top: `${r.bottom + 4}px` });
+                document.body.appendChild(box);
+                draw();
+            };
+            box.addEventListener('pointerdown', e => e.preventDefault());
+            box.addEventListener('click', e => {
+                const item = e.target.closest('[data-i]');
+                if (item) pick(list[item.dataset.i]);
+            });
+            document.addEventListener('input', e => { if (isChamp(e.target)) show(e.target); });
+            document.addEventListener('focusout', e => { if (isChamp(e.target)) hide(); });
+            document.addEventListener('scroll', e => { if (e.target !== box) hide(); }, true);
+            window.addEventListener('keydown', e => {
+                if (!box.isConnected || e.target !== input || e.isComposing) return;
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    active = (active + (e.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length;
+                    draw();
+                } else if (e.key === 'Enter') pick(list[active]);
+                else if (e.key === 'Escape') hide();
+                else return;
+                e.preventDefault();
+                e.stopPropagation();
+            }, true);
+        })();
+
         function resetAddForm() {
             document.getElementById('name').value = '';
             document.getElementById('tier').value = '언랭';
@@ -2906,8 +3047,12 @@
 
         let statsOpenMatch = null;
         function toggleHistoryMatch(key) {
-            statsOpenMatch = statsOpenMatch === key ? null : key;
-            renderPlayerStats();
+            const match = getGroupedMatches().find(m => m.key === key);
+            if (!match) return;
+            document.getElementById('matchDetailTitle').textContent = `⚔️ 내전 대진표 (${match.date})`;
+            document.getElementById('matchDetailBody').innerHTML = `<div class="history-board">${buildMatchRows(match, true)}</div>`;
+            openModal('matchDetailModal');
+            document.querySelector('#matchDetailModal .modal-content').scrollTop = 0;
         }
 
         function openPlayerStatsModal(playerName) {
@@ -2963,7 +3108,7 @@
                     <div class="champ-row">
                         <div class="champ-rank">${i + 1}</div>
                         <div class="champ-info">
-                            <div class="champ-name">${escapeHtml(c.name)}</div>
+                            <div class="champ-name">${champImg(c.name)}${escapeHtml(c.name)}</div>
                             <div class="champ-sub">${subFn(c)}</div>
                         </div>
                         <div class="champ-main-val">${mainFn(c)}</div>
@@ -3056,19 +3201,15 @@
                 const isWin = rec.result === 'win';
                 const laneTag = rec.lane ? `<span class="history-lane-tag">${escapeHtml(rec.lane)}</span>` : '';
                 const key = getMatchKey(rec);
-                const isOpen = statsOpenMatch === key;
-                const match = isOpen ? matches.find(m => m.key === key) : null;
-                const board = match ? `<div class="history-board">${buildMatchRows(match, true)}</div>` : '';
                 return `
-                    <div class="match-history-item ${isWin ? 'win' : 'loss'}" role="button" tabindex="0" aria-expanded="${isOpen}" data-key="${escapeHtml(key)}" onclick="toggleHistoryMatch(this.dataset.key)" onkeydown="if(event.key==='Enter')this.click()" style="cursor:pointer;">
+                    <div class="match-history-item ${isWin ? 'win' : 'loss'}" role="button" tabindex="0" aria-haspopup="dialog" data-key="${escapeHtml(key)}" onclick="toggleHistoryMatch(this.dataset.key)" onkeydown="if(event.key==='Enter')this.click()" style="cursor:pointer;">
                         <div>
-                            <strong>${isWin ? '승리' : '패배'}</strong> · ${laneTag}<span style="color:#fff;">${escapeHtml(rec.champion)}</span>
+                            <strong>${isWin ? '승리' : '패배'}</strong> · ${laneTag}<span style="color:#fff;">${champImg(rec.champion)}${escapeHtml(rec.champion)}</span>
                         </div>
                         <div>
-                            <span>KDA: ${escapeHtml(rec.kda)}</span> &nbsp;|&nbsp; <span style="font-size: 0.8em; opacity: 0.8;">${escapeHtml(formatRecordDate(rec))}</span> ${isOpen ? '▲' : '▼'}
+                            <span>KDA: ${escapeHtml(rec.kda)}</span> &nbsp;|&nbsp; <span style="font-size: 0.8em; opacity: 0.8;">${escapeHtml(formatRecordDate(rec))}</span> 🔍
                         </div>
                     </div>
-                    ${board}
                 `;
             }).join('');
         }
@@ -3925,7 +4066,7 @@
                                 ${rec === matchAce ? '<span class="lm-mvp ace">ACE</span>' : ''}
                                 <span class="lm-tier-badge" style="color:${peakTierColor};" title="최고 티어: ${escapeHtml(peakTier)}">${escapeHtml(peakTier)}</span>
                             </div>
-                            <span class="lm-meta">${escapeHtml(rec.champion)}</span>
+                            <span class="lm-meta">${champImg(rec.champion)}${escapeHtml(rec.champion)}</span>
                             <span class="lm-score" ${showScores ? '' : 'hidden'}>${scoreLabel(rec)}</span>
                         </div>
                         <span class="lm-kda">${String(rec.kda).split('/').map((v, i) => `<span${i === 1 ? ' class="death"' : ''}>${escapeHtml(v.trim())}</span>`).join('<i>/</i>')}</span>
@@ -4075,7 +4216,8 @@
                 });
             });
             const bestHtml = best ? `
-                <div class="news-best">
+                <div class="news-best voice-card" role="button" tabindex="0" title="클릭하면 대사 재생" data-name="${escapeHtml(best.r.player)}" onclick="playPlayerSound(this.dataset.name)">
+                    <div class="best-bg">${champImg(best.r.champion).replace('class="champ-icon"', `data-champ="${escapeHtml(best.r.champion)}" onload="loadSplash(this)"`).replace('loading="lazy"', '')}</div>
                     <img src="${getAvatarForName(best.r.player)}" onerror="this.src='${defaultAvatar}'">
                     <div class="news-best-info">
                         <div class="news-best-tag">🌟 최근 1개월 최고의 한 판</div>
@@ -4100,7 +4242,7 @@
                 </div>` : '';
 
             const mvpHtml = overallMvp ? `
-                <div class="news-mvp-card">
+                <div class="news-mvp-card voice-card" role="button" tabindex="0" title="클릭하면 대사 재생" data-name="${escapeHtml(overallMvp.name)}" onclick="playPlayerSound(this.dataset.name)">
                     <div class="news-mvp-left">
                         <img src="${getAvatarForName(overallMvp.name)}" onerror="this.src='${defaultAvatar}'">
                         <div>
@@ -4181,6 +4323,7 @@
                         <div class="lm-title">
                             <h3>🔥 내전 대진표 (${escapeHtml(selectedMatch.date)})</h3>
                             <button type="button" id="lmScoreBtn" class="lm-score-btn" onclick="toggleNewsScores()" aria-expanded="${newsScoreOpen}">${newsScoreOpen ? '기여점수 숨기기' : '기여점수 보기'}</button>
+                            <button type="button" class="lm-score-btn" onclick="openModal('scoreInfoModal')" title="기여점수 계산법" aria-label="기여점수 계산법">📝</button>
                         </div>
                         <div class="last-match-nav">
                             <button type="button" class="lm-nav-btn" onclick="changeNewsMatch(-1)" ${currentNewsMatchIdx === 0 ? 'disabled' : ''} title="다음(최신) 내전">◀</button>
@@ -4232,6 +4375,55 @@
         }
         .lane-stats-table td.lane-name-cell .lane-tier-sub.no-tier { color: #64748b; background: transparent; border-color: #334155; }
 
+    
+        .voice-card { cursor: pointer; }
+        .voice-card:hover { filter: brightness(1.12); }
+        .news-mvp-card { background: linear-gradient(110deg, #422c06 0%, #111a2e 45%, #8a6414 100%); border: 1px solid #fbbf24; }
+        .news-podium-card.silver { background: linear-gradient(110deg, #334155 0%, #111a2e 45%, #64748b 100%); border: 1px solid #cbd5e1; }
+        .news-podium-card.bronze { background: linear-gradient(110deg, #43220c 0%, #111a2e 45%, #87491f 100%); border: 1px solid #d97706; }
+        .score-info li { margin: 6px 0; line-height: 1.5; }
+        .score-info ul { padding-left: 20px; }
+        .score-info .formula { color: #fbbf24; font-weight: 700; line-height: 1.6; }
+    
+        /* 1~3등 일렁임: 각자 색이 천천히 흘러감 */
+        .news-mvp-card, .news-podium-card.silver, .news-podium-card.bronze {
+            background-size: 300% 300%; animation: rankWave 16s ease-in-out infinite;
+        }
+        .news-mvp-card { background-image: linear-gradient(120deg, #2b1d05, #a87b12, #3a2807, #e0ac2b, #2b1d05); }
+        .news-podium-card.silver { background-image: linear-gradient(120deg, #1b2536, #6b7a90, #232f42, #98a6ba, #1b2536); animation-duration: 20s; animation-delay: -6s; }
+        .news-podium-card.bronze { background-image: linear-gradient(120deg, #2a160a, #95501f, #381d0c, #c0702f, #2a160a); animation-duration: 18s; animation-delay: -12s; }
+        .news-mvp-card .news-mvp-stat .small, .news-podium-card .news-podium-sub { color: #f1f5f9; }
+        .news-mvp-card, .news-podium-card { text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+        .news-podium-card.bronze .news-podium-tag, .news-podium-card.bronze .news-podium-score { color: #ffd3a8; }
+        @keyframes rankWave { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+        @media (prefers-reduced-motion: reduce) { .news-mvp-card, .news-podium-card.silver, .news-podium-card.bronze { animation: none; } }
+
+        .score-calc { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+        .score-calc label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85em; color: #cbd5e1; }
+        .score-calc input[type="number"] { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; }
+        .score-calc label.check { flex-direction: row; align-items: center; }
+        .score-calc output { grid-column: 1 / -1; text-align: center; font-size: 2em; font-weight: 900; color: #fbbf24; }
+    
+        .champ-icon { width: 22px; height: 22px; border-radius: 5px; object-fit: cover; vertical-align: middle; margin-right: 5px; }
+        .champ-suggest { position: fixed; z-index: 3000; width: 180px; max-height: 240px; overflow-y: auto; background: #0f172a; border: 1px solid #475569; border-radius: 10px; }
+        .champ-suggest div { padding: 6px 8px; color: #f8fafc; cursor: pointer; font-size: 0.9em; }
+        .champ-suggest div.on, .champ-suggest div:hover { background: #334155; }
+    
+        img.champ-icon { width: 22px !important; height: 22px !important; border-radius: 50% !important; border: none !important; box-shadow: none !important; clip-path: circle(43%); transform: scale(1.16); }
+        .news-best { position: relative; overflow: hidden; }
+        .news-best > :not(.best-bg) { position: relative; z-index: 1; text-shadow: 0 1px 4px #000; }
+        .news-best .best-bg { position: absolute; inset: 0; pointer-events: none; }
+        .news-best .best-bg img { width: 100%; height: 100%; margin: 0; object-fit: cover; object-position: center 25%; border: none; border-radius: 0; box-shadow: none; opacity: 0.45; }
+    
+        /* 대진표 팝업 글씨 크게 */
+        #matchDetailModal .modal-content { max-width: 720px !important; }
+        #matchDetailModal .history-board .last-match-row { font-size: 1em; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); }
+        #matchDetailModal .history-board .lm-avatar { width: 42px; height: 42px; }
+        #matchDetailModal img.champ-icon { width: 26px !important; height: 26px !important; }
+        @media (max-width: 480px) {
+            #matchDetailModal .history-board .last-match-row { font-size: 0.86em; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); }
+            #matchDetailModal .history-board .lm-avatar { width: 32px; height: 32px; }
+        }
     </style>
 
     <script>
